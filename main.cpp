@@ -21,7 +21,7 @@ int main(int argc, char **argv)
 
         Server server(port, password);
 
-        server.setup_socket();
+        server.setupSocket();
         server.run();
     }
     catch (const std::exception &e)

@@ -4,12 +4,15 @@
 #include <string>
 #include <vector>
 #include <poll.h>
+
 #include <map>
 #include "Client.hpp"
+
 class Server
 {
 private:
     int server_fd;
+
     int port;
     std::string password;
 
@@ -20,9 +23,9 @@ public:
     Server(int port, const std::string &password);
     ~Server();
 
-    void setup_socket();
+    void setupSocket();
     void run();
-    void handleCommand(int fd, const std::string &message);
+    void handleCommand(int fd,const std::string &command);
 };
 
 #endif

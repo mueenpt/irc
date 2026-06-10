@@ -1,16 +1,13 @@
 #include "Client.hpp"
-
+#include <string>
 Client::Client()
-    : fd(-1),
-      password_ok(false),
-      registered(false)
+    : fd(-1)
 {
 }
 
 Client::Client(int fd)
     : fd(fd),
-      password_ok(false),
-      registered(false)
+      password_ok(false)
 {
 }
 
@@ -19,34 +16,23 @@ int Client::getFd() const
     return fd;
 }
 
-std::string Client::getNickname() const
+std::string &Client::getBuffer()
 {
-    return nickname;
+    return buffer;
 }
 
-std::string Client::getUsername() const
+void Client::appendBuffer(const std::string &data)
 {
-    return username;
+    buffer += data;
 }
 
+void Client::clearBuffer()
+{
+    buffer.clear();
+}
 bool Client::isPasswordOk() const
 {
     return password_ok;
-}
-
-bool Client::isRegistered() const
-{
-    return registered;
-}
-
-void Client::setNickname(const std::string &nickname)
-{
-    this->nickname = nickname;
-}
-
-void Client::setUsername(const std::string &username)
-{
-    this->username = username;
 }
 
 void Client::setPasswordOk(bool value)
@@ -54,7 +40,12 @@ void Client::setPasswordOk(bool value)
     password_ok = value;
 }
 
-void Client::setRegistered(bool value)
+std::string Client::getNickname() const
 {
-    registered = value;
+    return nickname;
+}
+
+void Client::setNickname(const std::string &nickname)
+{
+    this->nickname = nickname;
 }
