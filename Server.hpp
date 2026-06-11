@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 #include <poll.h>
-
 #include <map>
+
 #include "Client.hpp"
 
 class Server
@@ -26,6 +26,9 @@ public:
     void setupSocket();
     void run();
     void handleCommand(int fd,const std::string &command);
+    void checkRegistration(int fd);
+    void sendMessage(int fd, const std::string &message);
+    void removeClient(size_t index);
 };
 
 #endif

@@ -152,12 +152,7 @@ void Server::run()
                           << poll_fds[i].fd
                           << std::endl;
 
-                close(poll_fds[i].fd);
-
-                clients.erase(poll_fds[i].fd);
-
-                poll_fds.erase(
-                    poll_fds.begin() + i);
+                removeClient(i);
 
                 i--;
 
@@ -220,9 +215,11 @@ void Server::handleCommand(
         {
             clients[fd].setPasswordOk(true);
 
-            std::cout
-                << "Correct password"
-                << std::endl;
+            sendMessage(
+                fd,
+                "Password accepted\r\n");
+
+            checkRegistration(fd);
         }
         else
         {
@@ -242,5 +239,68 @@ void Server::handleCommand(
             << "Nickname set to: "
             << nick
             << std::endl;
+        checkRegistration(fd);
     }
+    else if (command.find("USER ") == 0)
+    {
+        std::string user =
+            command.substr(5);
+
+        clients[fd].setUsername(user);
+
+        std::cout
+            << "Username set to: "
+            << user
+            << std::endl;
+        checkRegistration(fd);
+    }
+}
+
+void Server::checkRegistration(int fd)
+{
+    Client &client = clients[fd];
+
+    if (client.isRegistered())
+        return;
+
+    if (client.isPasswordOk()
+        && !client.getNickname().empty()
+        && !client.getUsername().empty())
+    {
+        client.setRegistered(true);
+
+        std::cout
+            << "Client "
+            << fd
+            << " registered!"
+            << std::endl;
+    }
+}
+
+void Server::sendMessage(
+    int fd,
+    const std::string &message)
+{
+    send(
+        fd,
+        message.c_str(),
+        message.size(),
+        0);
+}
+
+void Server::removeClient(size_t index)
+{
+    int fd = poll_fds[index].fd;
+
+    std::cout
+        << "Client disconnected: "
+        << fd
+        << std::endl;
+
+    close(fd);
+
+    clients.erase(fd);
+
+    poll_fds.erase(
+        poll_fds.begin() + index);
 }

@@ -7,7 +7,8 @@ Client::Client()
 
 Client::Client(int fd)
     : fd(fd),
-      password_ok(false)
+      password_ok(false),
+      registered(false)
 {
 }
 
@@ -48,4 +49,23 @@ std::string Client::getNickname() const
 void Client::setNickname(const std::string &nickname)
 {
     this->nickname = nickname;
+}
+
+std::string Client::getUsername() const
+{
+    return username;
+}
+
+void Client::setUsername(const std::string &username)
+{
+    this->username = username;
+}
+bool Client::isRegistered() const
+{
+    return registered;
+}
+
+void Client::setRegistered(bool value)
+{
+    registered = value;
 }
