@@ -5,7 +5,9 @@ CXXFLAGS = -Wall -Wextra -Werror -std=c++98
 
 SRC = main.cpp \
       Server.cpp \
-      Client.cpp
+	Client.cpp \
+	Channel.cpp \
+	Commands.cpp
 
 OBJ = $(SRC:.cpp=.o)
 

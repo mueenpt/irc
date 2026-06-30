@@ -1,7 +1,9 @@
 #include "Client.hpp"
 #include <string>
 Client::Client()
-    : fd(-1)
+    : fd(-1),
+      password_ok(false),
+      registered(false)
 {
 }
 

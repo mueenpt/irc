@@ -1,4 +1,5 @@
 #include "Server.hpp"
+#include "Commands.hpp"
 
 #include <iostream>
 #include <stdexcept>
@@ -226,12 +227,28 @@ void Server::handleCommand(
             std::cout
                 << "Wrong password"
                 << std::endl;
+
+            sendMessage(
+                fd,
+                ":ircserv 464 * :Password incorrect\r\n");
         }
     }
     else if (command.find("NICK ") == 0)
     {
         std::string nick =
             command.substr(5);
+
+        if (nick.empty())
+        {
+            sendMessage(fd, ":ircserv 431 * :No nickname given\r\n");
+            return;
+        }
+
+        if (isNicknameTaken(nick, fd))
+        {
+            sendMessage(fd, ":ircserv 433 * " + nick + " :Nickname is already in use\r\n");
+            return;
+        }
 
         clients[fd].setNickname(nick);
 
@@ -246,6 +263,12 @@ void Server::handleCommand(
         std::string user =
             command.substr(5);
 
+        if (user.empty())
+        {
+            sendMessage(fd, ":ircserv 461 USER :Not enough parameters\r\n");
+            return;
+        }
+
         clients[fd].setUsername(user);
 
         std::cout
@@ -253,6 +276,10 @@ void Server::handleCommand(
             << user
             << std::endl;
         checkRegistration(fd);
+    }
+    else
+    {
+        Commands::execute(*this, fd, command);
     }
 }
 
@@ -268,6 +295,10 @@ void Server::checkRegistration(int fd)
         && !client.getUsername().empty())
     {
         client.setRegistered(true);
+
+        sendMessage(
+            fd,
+            ":ircserv 001 " + client.getNickname() + " :Welcome to ft_irc\r\n");
 
         std::cout
             << "Client "
@@ -299,8 +330,128 @@ void Server::removeClient(size_t index)
 
     close(fd);
 
+    removeClientFromChannels(fd);
+
     clients.erase(fd);
 
     poll_fds.erase(
         poll_fds.begin() + index);
+}
+
+Client *Server::getClient(int fd)
+{
+    std::map<int, Client>::iterator it = clients.find(fd);
+    if (it == clients.end())
+        return NULL;
+    return &(it->second);
+}
+
+const Client *Server::getClient(int fd) const
+{
+    std::map<int, Client>::const_iterator it = clients.find(fd);
+    if (it == clients.end())
+        return NULL;
+    return &(it->second);
+}
+
+std::map<std::string, Channel> &Server::getChannels()
+{
+    return channels;
+}
+
+Channel *Server::findChannel(const std::string &name)
+{
+    std::map<std::string, Channel>::iterator it = channels.find(name);
+    if (it == channels.end())
+        return NULL;
+    return &(it->second);
+}
+
+void Server::eraseChannel(const std::string &name)
+{
+    channels.erase(name);
+}
+
+int Server::getFdByNickname(const std::string &nickname) const
+{
+    for (std::map<int, Client>::const_iterator it = clients.begin();
+         it != clients.end();
+         ++it)
+    {
+        if (it->second.getNickname() == nickname)
+            return it->first;
+    }
+    return -1;
+}
+
+bool Server::isNicknameTaken(const std::string &nickname, int exceptFd) const
+{
+    for (std::map<int, Client>::const_iterator it = clients.begin();
+         it != clients.end();
+         ++it)
+    {
+        if (it->first != exceptFd && it->second.getNickname() == nickname)
+            return true;
+    }
+    return false;
+}
+
+std::string Server::getNickname(int fd) const
+{
+    const Client *client = getClient(fd);
+    if (!client)
+        return "*";
+    if (client->getNickname().empty())
+        return "*";
+    return client->getNickname();
+}
+
+std::string Server::makePrefix(int fd) const
+{
+    const Client *client = getClient(fd);
+    if (!client)
+        return "unknown!unknown@localhost";
+
+    std::string nick = client->getNickname().empty() ? "unknown" : client->getNickname();
+    std::string user = client->getUsername().empty() ? "unknown" : client->getUsername();
+    return nick + "!" + user + "@localhost";
+}
+
+void Server::broadcastToChannel(const std::string &channelName,
+                                const std::string &message,
+                                int excludeFd)
+{
+    Channel *channel = findChannel(channelName);
+    if (!channel)
+        return;
+
+    const std::set<int> &members = channel->getMembers();
+    for (std::set<int>::const_iterator it = members.begin();
+         it != members.end();
+         ++it)
+    {
+        if (*it == excludeFd)
+            continue;
+        sendMessage(*it, message);
+    }
+}
+
+void Server::removeClientFromChannels(int fd)
+{
+    std::vector<std::string> emptyChannels;
+
+    for (std::map<std::string, Channel>::iterator it = channels.begin();
+         it != channels.end();
+         ++it)
+    {
+        if (it->second.hasMember(fd))
+        {
+            it->second.removeMember(fd);
+            if (it->second.empty())
+                emptyChannels.push_back(it->first);
+        }
+    }
+
+    for (size_t i = 0; i < emptyChannels.size(); ++i)
+        channels.erase(emptyChannels[i]);
 }
