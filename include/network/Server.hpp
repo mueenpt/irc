@@ -25,9 +25,11 @@ public:
     Server(int port, const std::string &password);
     ~Server();
 
+    const std::string &getPassword() const;
+
     void setupSocket();
     void run();
-    void handleCommand(int fd,const std::string &command);
+    void handleCommand(int fd, const std::string &command);
     void checkRegistration(int fd);
     void sendMessage(int fd, const std::string &message);
     void removeClient(size_t index);
@@ -41,6 +43,7 @@ public:
 
     int getFdByNickname(const std::string &nickname) const;
     bool isNicknameTaken(const std::string &nickname, int exceptFd) const;
+    bool isValidNickname(const std::string &nickname) const;
     std::string getNickname(int fd) const;
     std::string makePrefix(int fd) const;
 
@@ -48,6 +51,9 @@ public:
                             const std::string &message,
                             int excludeFd);
     void removeClientFromChannels(int fd);
+
+    void broadcastQuit(int fd, const std::string &message);
+    void disconnectClient(int fd);
 };
 
 #endif

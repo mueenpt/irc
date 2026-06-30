@@ -1,9 +1,13 @@
 #include "Server.hpp"
-#include "Commands.hpp"
+#include "Command.hpp"
+#include "CommandHandlers.hpp"
+#include "Parser.hpp"
 
 #include <iostream>
 #include <stdexcept>
 #include <cstring>
+#include <sstream>
+#include <cctype>
 
 #include <unistd.h>
 #include <fcntl.h>
@@ -17,6 +21,11 @@ Server::Server(int port, const std::string &password)
       port(port),
       password(password)
 {
+}
+
+const std::string &Server::getPassword() const
+{
+    return password;
 }
 
 Server::~Server()
@@ -207,80 +216,40 @@ void Server::handleCommand(
           << command
           << "]"
           << std::endl;
-    if (command.find("PASS ") == 0)
-    {
-        std::string pass =
-            command.substr(5);
+        std::string cmd = Parser::trim(command);
+        size_t spacePos = cmd.find(' ');
+        if (spacePos != std::string::npos)
+            cmd = cmd.substr(0, spacePos);
+        cmd = Parser::toUpper(cmd);
 
-        if (pass == password)
+        if (cmd == "PASS")
+            return handlePass(*this, fd, command);
+        if (cmd == "NICK")
+            return handleNick(*this, fd, command);
+        if (cmd == "USER")
+            return handleUser(*this, fd, command);
+
+        Client *client = getClient(fd);
+        if (!client)
+            return;
+
+        if (!client->isRegistered() && cmd != "QUIT" && cmd != "PING" && cmd != "PONG")
         {
-            clients[fd].setPasswordOk(true);
-
-            sendMessage(
-                fd,
-                "Password accepted\r\n");
-
-            checkRegistration(fd);
-        }
-        else
-        {
-            std::cout
-                << "Wrong password"
-                << std::endl;
-
-            sendMessage(
-                fd,
-                ":ircserv 464 * :Password incorrect\r\n");
-        }
-    }
-    else if (command.find("NICK ") == 0)
-    {
-        std::string nick =
-            command.substr(5);
-
-        if (nick.empty())
-        {
-            sendMessage(fd, ":ircserv 431 * :No nickname given\r\n");
+            sendMessage(fd, ":ircserv 451 * :You have not registered\r\n");
             return;
         }
 
-        if (isNicknameTaken(nick, fd))
+        if (cmd == "QUIT")
+            return handleQuit(*this, fd, command);
+        if (cmd == "PING")
         {
-            sendMessage(fd, ":ircserv 433 * " + nick + " :Nickname is already in use\r\n");
+            std::string payload = Parser::trim(command.substr(4));
+            if (!payload.empty())
+                sendMessage(fd, ":ircserv PONG ircserv :" + payload + "\r\n");
             return;
         }
 
-        clients[fd].setNickname(nick);
-
-        std::cout
-            << "Nickname set to: "
-            << nick
-            << std::endl;
-        checkRegistration(fd);
-    }
-    else if (command.find("USER ") == 0)
-    {
-        std::string user =
-            command.substr(5);
-
-        if (user.empty())
-        {
-            sendMessage(fd, ":ircserv 461 USER :Not enough parameters\r\n");
-            return;
-        }
-
-        clients[fd].setUsername(user);
-
-        std::cout
-            << "Username set to: "
-            << user
-            << std::endl;
-        checkRegistration(fd);
-    }
-    else
-    {
-        Commands::execute(*this, fd, command);
-    }
+        Command::execute(*this, fd, command);
 }
 
 void Server::checkRegistration(int fd)
@@ -396,6 +365,21 @@ bool Server::isNicknameTaken(const std::string &nickname, int exceptFd) const
     return false;
 }
 
+bool Server::isValidNickname(const std::string &nickname) const
+{
+    if (nickname.empty() || nickname.size() > 9)
+        return false;
+    if (!std::isalpha(static_cast<unsigned char>(nickname[0])) && nickname[0] != '_' && nickname[0] != '-')
+        return false;
+    for (size_t i = 1; i < nickname.size(); ++i)
+    {
+        unsigned char c = static_cast<unsigned char>(nickname[i]);
+        if (!std::isalnum(c) && c != '_' && c != '-' && c != '[' && c != ']' && c != '{' && c != '}')
+            return false;
+    }
+    return true;
+}
+
 std::string Server::getNickname(int fd) const
 {
     const Client *client = getClient(fd);
@@ -454,4 +438,40 @@ void Server::removeClientFromChannels(int fd)
 
     for (size_t i = 0; i < emptyChannels.size(); ++i)
         channels.erase(emptyChannels[i]);
+}
+
+void Server::broadcastQuit(int fd, const std::string &message)
+{
+    std::vector<std::string> channelsToClean;
+
+    for (std::map<std::string, Channel>::iterator it = channels.begin();
+         it != channels.end();
+         ++it)
+    {
+        if (it->second.hasMember(fd))
+        {
+            broadcastToChannel(it->first, message, -1);
+            it->second.removeMember(fd);
+            if (it->second.empty())
+                channelsToClean.push_back(it->first);
+        }
+    }
+
+    for (size_t i = 0; i < channelsToClean.size(); ++i)
+        channels.erase(channelsToClean[i]);
+}
+
+void Server::disconnectClient(int fd)
+{
+    removeClientFromChannels(fd);
+    for (size_t i = 0; i < poll_fds.size(); ++i)
+    {
+        if (poll_fds[i].fd == fd)
+        {
+            close(fd);
+            clients.erase(fd);
+            poll_fds.erase(poll_fds.begin() + i);
+            return;
+        }
+    }
 }
