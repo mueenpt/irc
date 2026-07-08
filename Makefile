@@ -9,7 +9,6 @@ SRC = src/main.cpp \
 	src/network/Client.cpp \
 	src/network/Channel.cpp \
 	src/command/Parser.cpp \
-	src/command/Command.cpp \
 	src/command/Pass.cpp \
 	src/command/Nick.cpp \
 	src/command/User.cpp \

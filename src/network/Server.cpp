@@ -1,5 +1,4 @@
 #include "Server.hpp"
-#include "Command.hpp"
 #include "CommandHandlers.hpp"
 #include "Parser.hpp"
 
@@ -224,32 +223,51 @@ void Server::handleCommand(
 
         if (cmd == "PASS")
             return handlePass(*this, fd, command);
-        if (cmd == "NICK")
+        else if (cmd == "NICK")
             return handleNick(*this, fd, command);
-        if (cmd == "USER")
+        else if (cmd == "USER")
             return handleUser(*this, fd, command);
-
-        Client *client = getClient(fd);
-        if (!client)
-            return;
-
-        if (!client->isRegistered() && cmd != "QUIT" && cmd != "PING" && cmd != "PONG")
+        else
         {
-            sendMessage(fd, ":ircserv 451 * :You have not registered\r\n");
-            return;
-        }
+            Client *client = getClient(fd);
+            if (!client)
+                return;
 
-        if (cmd == "QUIT")
-            return handleQuit(*this, fd, command);
-        if (cmd == "PING")
-        {
-            std::string payload = Parser::trim(command.substr(4));
-            if (!payload.empty())
-                sendMessage(fd, ":ircserv PONG ircserv :" + payload + "\r\n");
-            return;
-        }
+            if (cmd == "PING")
+            {
+                std::string payload = Parser::trim(command.substr(4));
+                if (!payload.empty())
+                    sendMessage(fd, ":ircserv PONG ircserv :" + payload + "\r\n");
+                return;
+            }
 
-        Command::execute(*this, fd, command);
+            if (!client->isRegistered() && cmd != "QUIT" && cmd != "PONG")
+            {
+                sendMessage(fd, ":ircserv 451 * :You have not registered\r\n");
+                return;
+            }
+
+            if (cmd == "QUIT")
+                return handleQuit(*this, fd, command);
+            else if (cmd == "JOIN")
+                return handleJoin(*this, fd, command);
+            else if (cmd == "PRIVMSG")
+                return handlePrivmsg(*this, fd, command);
+            else if (cmd == "KICK")
+                return handleKick(*this, fd, command);
+            else if (cmd == "INVITE")
+                return handleInvite(*this, fd, command);
+            else if (cmd == "TOPIC")
+                return handleTopic(*this, fd, command);
+            else if (cmd == "MODE")
+                return handleMode(*this, fd, command);
+            else if (cmd == "PART")
+                return handlePart(*this, fd, command);
+            else if (cmd == "PONG")
+                return;
+
+            sendMessage(fd, ":ircserv 421 " + cmd + " :Unknown command\r\n");
+        }
 }
 
 void Server::checkRegistration(int fd)
