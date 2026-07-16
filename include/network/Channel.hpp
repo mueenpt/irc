@@ -16,8 +16,10 @@ private:
     int user_limit;
 
     std::set<int> members;
+    std::set<std::string> member_nicks;
     std::set<int> operators;
     std::set<int> invited;
+    std::set<std::string> invited_nicks;
 
 public:
     Channel();
@@ -45,17 +47,18 @@ public:
     void clearUserLimit();
 
     bool hasMember(int fd) const;
-    void addMember(int fd);
-    void removeMember(int fd);
+    bool hasMember(int fd, const std::string &nickname) const;
+    void addMember(int fd, const std::string &nickname);
+    void removeMember(int fd, const std::string &nickname);
     bool empty() const;
 
     bool isOperator(int fd) const;
     void addOperator(int fd);
     void removeOperator(int fd);
 
-    bool isInvited(int fd) const;
-    void invite(int fd);
-    void revokeInvite(int fd);
+    bool isInvited(int fd, const std::string &nickname) const;
+    void invite(int fd, const std::string &nickname);
+    void revokeInvite(int fd, const std::string &nickname);
 
     size_t memberCount() const;
     const std::set<int> &getMembers() const;

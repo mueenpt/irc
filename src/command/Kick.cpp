@@ -27,7 +27,7 @@ void handleKick(Server &server, int fd, const std::string &line)
         CommandReplies::noSuchChannel(server, fd, channelName);
         return;
     }
-    if (!channel->hasMember(fd))
+    if (!channel->hasMember(fd, server.getNickname(fd)))
     {
         CommandReplies::notOnChannel(server, fd, channelName);
         return;
@@ -44,7 +44,7 @@ void handleKick(Server &server, int fd, const std::string &line)
         CommandReplies::noSuchNick(server, fd, targetNick);
         return;
     }
-    if (!channel->hasMember(targetFd))
+    if (!channel->hasMember(targetFd, targetNick))
     {
         server.sendMessage(fd, ":ircserv 441 " + targetNick + " " + channelName + " :They aren't on that channel\r\n");
         return;
@@ -52,7 +52,7 @@ void handleKick(Server &server, int fd, const std::string &line)
 
     std::string msg = ":" + server.makePrefix(fd) + " KICK " + channelName + " " + targetNick + " :" + reason + "\r\n";
     server.broadcastToChannel(channelName, msg, -1);
-    channel->removeMember(targetFd);
+    channel->removeMember(targetFd, targetNick);
     if (channel->empty())
         server.eraseChannel(channelName);
 }

@@ -41,7 +41,7 @@ void handlePrivmsg(Server &server, int fd, const std::string &line)
             CommandReplies::noSuchChannel(server, fd, target);
             return;
         }
-        if (!channel->hasMember(fd))
+        if (!channel->hasMember(fd, client->getNickname()))
         {
             CommandReplies::notOnChannel(server, fd, target);
             return;

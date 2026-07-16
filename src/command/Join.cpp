@@ -52,10 +52,10 @@ void handleJoin(Server &server, int fd, const std::string &line)
     }
 
     Channel &channel = it->second;
-    if (channel.hasMember(fd))
+    if (channel.hasMember(fd, client->getNickname()))
         return;
 
-    if (channel.isInviteOnly() && !channel.isInvited(fd))
+    if (channel.isInviteOnly() && !channel.isInvited(fd, client->getNickname()))
     {
         server.sendMessage(fd, ":ircserv 473 " + channelName + " :Cannot join channel (+i)\r\n");
         return;
@@ -71,8 +71,8 @@ void handleJoin(Server &server, int fd, const std::string &line)
         return;
     }
 
-    channel.addMember(fd);
-    channel.revokeInvite(fd);
+    channel.addMember(fd, client->getNickname());
+    channel.revokeInvite(fd, client->getNickname());
 
     std::string joinMsg = ":" + server.makePrefix(fd) + " JOIN " + channelName + "\r\n";
     server.broadcastToChannel(channelName, joinMsg, -1);

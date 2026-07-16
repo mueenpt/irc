@@ -133,10 +133,6 @@ void Server::run()
 
                 if (bytes <= 0)
                 {
-                    std::cout << "Client disconnected: "
-                              << poll_fds[i].fd
-                              << std::endl;
-
                     removeClient(i);
                     --i;
                     continue;
@@ -425,9 +421,9 @@ void Server::removeClientFromChannels(int fd)
          it != channels.end();
          ++it)
     {
-        if (it->second.hasMember(fd))
+        if (it->second.hasMember(fd, getNickname(fd)))
         {
-            it->second.removeMember(fd);
+            it->second.removeMember(fd, getNickname(fd));
             if (it->second.empty())
                 emptyChannels.push_back(it->first);
         }
@@ -445,10 +441,10 @@ void Server::broadcastQuit(int fd, const std::string &message)
          it != channels.end();
          ++it)
     {
-        if (it->second.hasMember(fd))
+        if (it->second.hasMember(fd, getNickname(fd)))
         {
             broadcastToChannel(it->first, message, -1);
-            it->second.removeMember(fd);
+            it->second.removeMember(fd, getNickname(fd));
             if (it->second.empty())
                 channelsToClean.push_back(it->first);
         }

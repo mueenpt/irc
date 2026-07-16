@@ -24,7 +24,7 @@ void handleInvite(Server &server, int fd, const std::string &line)
         CommandReplies::noSuchChannel(server, fd, channelName);
         return;
     }
-    if (!channel->hasMember(fd))
+    if (!channel->hasMember(fd, server.getNickname(fd)))
     {
         CommandReplies::notOnChannel(server, fd, channelName);
         return;
@@ -41,13 +41,13 @@ void handleInvite(Server &server, int fd, const std::string &line)
         CommandReplies::noSuchNick(server, fd, targetNick);
         return;
     }
-    if (channel->hasMember(targetFd))
+    if (channel->hasMember(targetFd, targetNick))
     {
         server.sendMessage(fd, ":ircserv 443 " + targetNick + " " + channelName + " :is already on channel\r\n");
         return;
     }
 
-    channel->invite(targetFd);
+    channel->invite(targetFd, targetNick);
     server.sendMessage(fd, ":ircserv 341 " + server.getNickname(fd) + " " + targetNick + " " + channelName + "\r\n");
     server.sendMessage(targetFd, ":" + server.makePrefix(fd) + " INVITE " + targetNick + " :" + channelName + "\r\n");
 }

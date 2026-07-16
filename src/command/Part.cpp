@@ -29,7 +29,7 @@ void handlePart(Server &server, int fd, const std::string &line)
         Channel *channel = server.findChannel(channelName);
         if (!channel)
             CommandReplies::noSuchChannel(server, fd, channelName);
-        else if (!channel->hasMember(fd))
+        else if (!channel->hasMember(fd, server.getNickname(fd)))
             CommandReplies::notOnChannel(server, fd, channelName);
         else
         {
@@ -37,7 +37,7 @@ void handlePart(Server &server, int fd, const std::string &line)
             if (!reason.empty()) msg += " :" + reason;
             msg += "\r\n";
             server.broadcastToChannel(channelName, msg, -1);
-            channel->removeMember(fd);
+            channel->removeMember(fd, server.getNickname(fd));
             if (channel->empty())
                 server.eraseChannel(channelName);
         }

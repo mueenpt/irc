@@ -95,16 +95,28 @@ bool Channel::hasMember(int fd) const
     return members.find(fd) != members.end();
 }
 
-void Channel::addMember(int fd)
+bool Channel::hasMember(int fd, const std::string &nickname) const
 {
-    members.insert(fd);
+    return members.find(fd) != members.end()
+        || member_nicks.find(nickname) != member_nicks.end();
 }
 
-void Channel::removeMember(int fd)
+void Channel::addMember(int fd, const std::string &nickname)
+{
+    members.insert(fd);
+    if (!nickname.empty())
+        member_nicks.insert(nickname);
+}
+
+void Channel::removeMember(int fd, const std::string &nickname)
 {
     members.erase(fd);
+    if (!nickname.empty())
+        member_nicks.erase(nickname);
     operators.erase(fd);
     invited.erase(fd);
+    if (!nickname.empty())
+        invited_nicks.erase(nickname);
 }
 
 bool Channel::empty() const
@@ -127,19 +139,24 @@ void Channel::removeOperator(int fd)
     operators.erase(fd);
 }
 
-bool Channel::isInvited(int fd) const
+bool Channel::isInvited(int fd, const std::string &nickname) const
 {
-    return invited.find(fd) != invited.end();
+    return invited.find(fd) != invited.end()
+        || invited_nicks.find(nickname) != invited_nicks.end();
 }
 
-void Channel::invite(int fd)
+void Channel::invite(int fd, const std::string &nickname)
 {
     invited.insert(fd);
+    if (!nickname.empty())
+        invited_nicks.insert(nickname);
 }
 
-void Channel::revokeInvite(int fd)
+void Channel::revokeInvite(int fd, const std::string &nickname)
 {
     invited.erase(fd);
+    if (!nickname.empty())
+        invited_nicks.erase(nickname);
 }
 
 size_t Channel::memberCount() const
